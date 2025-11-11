@@ -38,7 +38,6 @@ interface TransactionMetrics {
   l1Gas: string;
   l2Gas: string;
   txHash: string;
-  totalTxFee: string;
 }
 function encodeNonce(key: bigint, seq: bigint): bigint {
   return (key << BigInt(64)) | seq;
@@ -105,16 +104,13 @@ export const useMetricMethods = () => {
           }),
         });
         const result = await gelatoResponse.json();
+        const txEnd = Date.now();
         const transactionHash = result.result.receipt.transactionHash;
-        let block: Block | undefined;
         const txReceipt = await retry(
           async (bail: (error: Error) => void) => {
             try {
               const receipt = await publicClient.getTransactionReceipt({
                 hash: transactionHash as `0x${string}`,
-              });
-              block = await publicClient.getBlock({
-                blockNumber: receipt.blockNumber,
               });
               if (!receipt) {
                 throw new Error("Transaction receipt not found");
@@ -144,12 +140,10 @@ export const useMetricMethods = () => {
         const l2GasUsed = txReceipt.gasUsed;
         const l1GasUsed = (txReceipt as any).l1GasUsed || "-";
         const totalGasUsed = l2GasUsed + l1GasUsed;
-        const gasPrice = txReceipt.effectiveGasPrice || BigInt(0);
-        const l1Fee = (txReceipt as any).l1Fee || BigInt(0);
-        const totalTxFee = l1Fee + l2GasUsed * gasPrice;
 
-        const latencyMs = Number(block?.timestamp) * 1000 - txStart;
+        const latencyMs = txEnd - txStart;
         const latencyElapsed = latencyMs / 1000;
+        console.log("Gelato latency:", latencyElapsed);
 
         // Return TransactionMetrics for transaction
         return {
@@ -159,7 +153,6 @@ export const useMetricMethods = () => {
           l1Gas: l1GasUsed.toString(),
           l2Gas: l2GasUsed.toString(),
           txHash: transactionHash as string,
-          totalTxFee: formatEther(totalTxFee),
         };
       } catch (e) {
         console.error("Error in Gelato mutation:", e);
@@ -171,7 +164,6 @@ export const useMetricMethods = () => {
           l1Gas: "--",
           l2Gas: "--",
           txHash: "--",
-          totalTxFee: "--",
         };
       }
     },
@@ -240,8 +232,8 @@ export const useMetricMethods = () => {
         );
 
         const responseData = await response.json();
+        const txEnd = Date.now();
         const hash = responseData.data.hash;
-        let block: Block | undefined;
         const txReceipt = await retry(
           async (bail: (error: Error) => void, attempt: number) => {
             try {
@@ -252,9 +244,6 @@ export const useMetricMethods = () => {
 
               const receipt = await publicClient.getTransactionReceipt({
                 hash: hash as `0x${string}`,
-              });
-              block = await publicClient.getBlock({
-                blockNumber: receipt.blockNumber,
               });
               if (!receipt) {
                 throw new Error("Transaction receipt not found");
@@ -294,24 +283,18 @@ export const useMetricMethods = () => {
           fromBlock: txReceipt?.blockNumber,
           toBlock: txReceipt?.blockNumber,
         });
-        if (!block) {
-          throw new Error("Block not found");
-        }
 
         // Find the matching UserOperationEvent for our userOpHash
         const userOpEvent = logs.find((log) => log.transactionHash === hash);
         const actualGasUsed = userOpEvent
           ? (userOpEvent.args as any).actualGasUsed.toString()
           : txReceipt?.gasUsed.toString();
-        const actualGasCost = userOpEvent
-          ? (userOpEvent.args as any).actualGasCost.toString()
-          : txReceipt?.gasUsed.toString();
 
         const l2GasUsed = txReceipt?.gasUsed;
         const l1GasUsed = (txReceipt as any).l1GasUsed || "-";
-        const latencyMs = Number(block?.timestamp) * 1000 - txStart;
+        const latencyMs = txEnd - txStart;
         const latencyElapsed = latencyMs / 1000;
-
+        console.log("Privy latency:", latencyElapsed);
         // Return TransactionMetrics for transaction
         return {
           type: "transaction",
@@ -320,7 +303,6 @@ export const useMetricMethods = () => {
           l1Gas: l1GasUsed.toString(),
           l2Gas: l2GasUsed?.toString() || "--",
           txHash: hash as string,
-          totalTxFee: formatEther(BigInt(actualGasCost)),
         };
       } catch (e) {
         console.error("Error in Gelato mutation:", e);
@@ -332,7 +314,6 @@ export const useMetricMethods = () => {
           l1Gas: "--",
           l2Gas: "--",
           txHash: "--",
-          totalTxFee: "--",
         };
       }
     },

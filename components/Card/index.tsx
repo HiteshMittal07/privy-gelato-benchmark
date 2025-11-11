@@ -146,7 +146,7 @@ export const Card = ({
               </div>
             ))
           : elements?.length === 0 && type === "transaction"
-          ? [1, 2, 3, 4, 5].map((e) => (
+          ? [1, 2, 3, 4].map((e) => (
               <div
                 className="flex items-center border-t border-[#E7E7E7] px-3 md:px-4 py-4 md:py-6 h-[60px] md:h-[70px] first:border-t-0 last:border-b-0"
                 key={e}
@@ -192,15 +192,7 @@ export const Card = ({
                                 separator=","
                                 decimals={
                                   idx === 0
-                                    ? elements.length === 6
-                                      ? 2
-                                      : 0
-                                    : elements.length === 6
-                                    ? idx === 4
-                                      ? 12
-                                      : 0
-                                    : idx === 3
-                                    ? 12
+                                    ? elements.length == 5 ? 2 : 0
                                     : 0
                                 }
                                 decimal="."
@@ -215,24 +207,6 @@ export const Card = ({
                               </span>
                             )}
                           </span>
-                          {elements.length === 6 && idx === 4 ? (
-                            <span className="text-xs text-[#909090] mt-0.5">
-                              ($
-                              {(Number(element.value) * usdcPrice!).toFixed(7)}
-                              &nbsp;USDC)
-                            </span>
-                          ) : (
-                            elements.length === 5 &&
-                            idx === 3 && (
-                              <span className="text-xs text-[#909090] mt-0.5">
-                                ($
-                                {(Number(element.value) * usdcPrice!).toFixed(
-                                  7
-                                )}
-                                &nbsp;USDC)
-                              </span>
-                            )
-                          )}
                         </div>
                         {element.improvement && (
                           <div className="py-0.5 px-1 md:px-1.5 bg-[#EFFDF4] border border-[#DCFCE7] rounded-[4px] h-[20px] md:h-[22px] flex items-center">

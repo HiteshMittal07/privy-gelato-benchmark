@@ -122,11 +122,6 @@ export default function GelatoPrivy() {
           Number(txData.privyTx.actualUserOpGas)) *
         100 *
         -1;
-      const totalTxFeeImprovement =
-        ((Number(txData.privyTx.totalTxFee) - Number(txData.gelatoTx.totalTxFee)) /
-          Number(txData.privyTx.totalTxFee)) *
-        100 *
-        -1;
       return [
         ...(Number(txData.gelatoTx.latency) <= Number(txData.privyTx.latency)
           ? [
@@ -147,10 +142,6 @@ export default function GelatoPrivy() {
         {
           value: txData.gelatoTx.actualUserOpGas,
           improvement: `${actualUserOpGasImprovement.toFixed(2)}% Gas`,
-        },
-        {
-          value: txData.gelatoTx.totalTxFee,
-          improvement: `${totalTxFeeImprovement.toFixed(2)}% ETH`,
         },
         {
           value: formatTxHash(txData.gelatoTx.txHash),
@@ -183,9 +174,6 @@ export default function GelatoPrivy() {
         },
         {
           value: txData.privyTx.actualUserOpGas,
-        },
-        {
-          value: txData.privyTx.totalTxFee,
         },
         {
           value: formatTxHash(txData.privyTx.txHash),
@@ -251,10 +239,6 @@ export default function GelatoPrivy() {
             {
               label: "Actual Gas Used",
               tooltipText: "Actual gas used for the transaction",
-            },
-            {
-              label: "Actual Gas Cost",
-              tooltipText: "Actual gas cost for the transaction",
             },
             {
               label: "Tx Hash",
