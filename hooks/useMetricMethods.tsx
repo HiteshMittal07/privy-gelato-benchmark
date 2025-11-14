@@ -104,34 +104,9 @@ export const useMetricMethods = () => {
           }),
         });
         const result = await gelatoResponse.json();
-        const txEnd = Date.now();
         const transactionHash = result.result.receipt.transactionHash;
-        const txReceipt = await retry(
-          async (bail: (error: Error) => void) => {
-            try {
-              const receipt = await publicClient.getTransactionReceipt({
-                hash: transactionHash as `0x${string}`,
-              });
-              if (!receipt) {
-                throw new Error("Transaction receipt not found");
-              }
-              return receipt;
-            } catch (error: any) {
-              // If the error is that the transaction is not found yet, retry
-              if (error.message?.includes("not be found")) {
-                throw error; // This will trigger a retry
-              }
-              // For other errors, bail out
-              bail(error);
-              return;
-            }
-          },
-          {
-            retries: 5,
-            minTimeout: 1000, // Wait 1 second between retries
-            maxTimeout: 5000, // Maximum wait time between retries
-          }
-        );
+        const txReceipt = result.result.receipt;
+        const txEnd = Date.now();
 
         if (!txReceipt) {
           throw new Error("Failed to get transaction receipt after retries");
@@ -139,11 +114,10 @@ export const useMetricMethods = () => {
 
         const l2GasUsed = txReceipt.gasUsed;
         const l1GasUsed = (txReceipt as any).l1GasUsed || "-";
-        const totalGasUsed = l2GasUsed + l1GasUsed;
+        const totalGasUsed = Number(l2GasUsed) + Number(l1GasUsed);
 
         const latencyMs = txEnd - txStart;
         const latencyElapsed = latencyMs / 1000;
-        console.log("Gelato latency:", latencyElapsed);
 
         // Return TransactionMetrics for transaction
         return {
@@ -232,8 +206,8 @@ export const useMetricMethods = () => {
         );
 
         const responseData = await response.json();
-        const txEnd = Date.now();
         const hash = responseData.data.hash;
+        let txEnd = 0;
         const txReceipt = await retry(
           async (bail: (error: Error) => void, attempt: number) => {
             try {
@@ -245,6 +219,7 @@ export const useMetricMethods = () => {
               const receipt = await publicClient.getTransactionReceipt({
                 hash: hash as `0x${string}`,
               });
+              txEnd = Date.now();
               if (!receipt) {
                 throw new Error("Transaction receipt not found");
               }
@@ -294,7 +269,6 @@ export const useMetricMethods = () => {
         const l1GasUsed = (txReceipt as any).l1GasUsed || "-";
         const latencyMs = txEnd - txStart;
         const latencyElapsed = latencyMs / 1000;
-        console.log("Privy latency:", latencyElapsed);
         // Return TransactionMetrics for transaction
         return {
           type: "transaction",
